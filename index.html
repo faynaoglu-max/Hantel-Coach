@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Die Seite darf nur die KI-Bausteine laden. Alles andere, auch Nutzungsmeldungen, sperrt der Browser. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' https://cdn.jsdelivr.net/npm/@mediapipe/ 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net/npm/@mediapipe/ https://huggingface.co https://*.hf.co https://storage.googleapis.com/mediapipe-models/; img-src 'self' data: blob:; media-src 'self' blob:; form-action 'none'; base-uri 'none'">
+<title>Hantel-Coach</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1d2023">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+:root{color-scheme:dark;--grund:#1d2023;--flaeche:#282c30;--hoch:#343a3f;--linie:#454c52;--text:#f1f2f0;--leise:#b3babf;--gelb:#ffd63c;--gruen:#5fce7e;--rot:#ff7566;--blau:#7db8ff;
+--o:env(safe-area-inset-top);--u:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--grund);color:var(--text);font:17px/1.45 system-ui,sans-serif;overflow-wrap:break-word}
+button,select,input{font:inherit;color:inherit}
+button,.knopf{min-height:48px;background:var(--hoch);border:1px solid var(--linie);border-radius:8px;padding:10px 16px;display:block;width:100%;text-align:center}
+.haupt{background:var(--gelb);border-color:var(--gelb);color:#1d2023;font-weight:700;font-size:19px;min-height:56px}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--blau);outline-offset:2px}
+h1,h2,p{margin:0}h1{font-size:28px;line-height:1.1}h2{font-size:20px}
+.leise{color:var(--leise);font-size:15px}.g{color:var(--gruen)}.m{color:var(--gelb)}.s{color:var(--rot)}
+.seite{max-width:560px;margin:auto;padding:calc(18px + var(--o)) 16px calc(96px + var(--u));display:grid;gap:18px}
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--flaeche);border-top:1px solid var(--linie);padding-bottom:var(--u)}
+nav button{border:0;border-radius:0;background:none;color:var(--leise);padding:10px 4px;font-size:15px;overflow-wrap:normal}nav [aria-current=page]{color:var(--gelb);font-weight:700}
+label{display:grid;gap:6px;color:var(--leise);font-size:15px}
+select,input[type=text]{min-height:48px;background:var(--flaeche);border:1px solid var(--linie);border-radius:8px;padding:8px 12px;color:var(--text);font-size:17px;width:100%}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.aufbau{border-left:3px solid var(--gelb);padding-left:12px;display:grid;gap:6px}
+.fehler{background:#4a2824;border:1px solid var(--rot);padding:12px;border-radius:8px}
+progress{width:100%;accent-color:var(--gelb)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:8px 4px;border-bottom:1px solid var(--linie);vertical-align:top}
+.z{text-align:right;white-space:nowrap}
+details{border-bottom:1px solid var(--linie)}summary{min-height:48px;padding:12px 0}
+ol{margin:6px 0 0;padding-left:22px}
+.punkte{font-size:76px;line-height:1;font-weight:700}
+.eintrag{border-bottom:1px solid var(--linie);display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0}
+.eintrag b.zahl{font-size:28px;line-height:1}
+.klein{width:auto;min-height:44px;background:none;border:0;color:var(--leise);padding:6px 0;text-align:left}
+/* Kameraansicht: aus 3 m lesbar */
+#kamera{position:fixed;inset:0;background:#0e1011;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#bild{position:relative;overflow:hidden}
+#video,#skelett{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.spiegel{transform:scaleX(-1)}
+#hinweis{position:absolute;top:calc(12px + var(--o));left:12px;right:12px;background:var(--gelb);color:#1d2023;font-size:clamp(22px,7vw,40px);line-height:1.12;font-weight:700;padding:10px 14px;border-radius:8px;text-align:center}
+#weg{position:absolute;left:10px;top:25%;bottom:10px;width:10px;background:#0009;border-radius:5px;overflow:hidden}#weg i{position:absolute;inset:auto 0 0;background:var(--gelb)}
+#countdown{position:absolute;inset:0;display:grid;place-content:center;font-size:min(60vw,50vh);font-weight:700;background:#0e101199}
+#pult{background:#0e1011;padding:8px 16px calc(12px + var(--u));display:grid;gap:10px}
+#werte{display:grid;grid-template-columns:auto 1fr;gap:6px 28px;align-items:end}
+#werte b{font-size:clamp(72px,24vw,130px);line-height:.95;font-variant-numeric:tabular-nums}#werte small{display:block;color:var(--leise);font-size:14px}
+#tipp{font-size:clamp(22px,7vw,40px);line-height:1.1;font-weight:700;grid-column:1/-1;min-height:2.2em}
+@media(orientation:landscape) and (max-height:560px){#kamera{grid-template:minmax(0,1fr)/minmax(0,1fr) 42%}#pult{align-content:end;padding-right:calc(16px + env(safe-area-inset-right))}#werte b{font-size:20vh}}
+</style>
+</head>
+<body>
+<main>
+<section class="seite" id="s-training">
+  <h1>Hantel-Coach</h1>
+  <p class="fehler" id="fehler" role="alert" hidden></p>
+  <label>Übung<select id="uebung"></select></label>
+  <div class="aufbau"><p id="aufbau"></p><p class="leise" id="grenze"></p></div>
+  <div class="zwei">
+    <label id="gewichtfeld">Gewicht je Hantel (kg)<input type="text" id="gewicht" inputmode="decimal" placeholder="optional" autocomplete="off"></label>
+    <label>Vorlauf<select id="vorlauf"><option value="5">5 Sekunden</option><option value="10" selected>10 Sekunden</option><option value="15">15 Sekunden</option><option value="20">20 Sekunden</option></select></label>
+  </div>
+  <button class="haupt" id="an">Kamera öffnen</button>
+  <button id="videoknopf">Video vom Handy auswerten</button>
+  <input type="file" id="datei" accept="video/*" hidden>
+  <div id="laden" hidden><p id="ladetext"></p><progress id="balken" max="1"></progress></div>
+  <p class="leise">Stell das Handy hochkant und gerade auf Hüfthöhe, 2 bis 3 m entfernt. Bilder bleiben auf dem Handy und werden nicht gespeichert. Die Bewertung nutzt Richtwerte und ersetzt keinen Trainer. Brich bei Schmerzen ab.</p>
+</section>
+<section class="seite" id="s-ergebnis" hidden></section>
+<section class="seite" id="s-verlauf" hidden></section>
+<section class="seite" id="s-mehr" hidden>
+  <h1>Einstellungen</h1>
+  <label>Kamera<select id="seite"><option value="user">Frontkamera (du siehst dich)</option><option value="environment">Rückkamera (bessere Bilder)</option></select></label>
+  <label>KI-Modell<select id="modell"><option value="lite">Schnell</option><option value="full" selected>Ausgewogen</option></select></label>
+  <label>KI rechnet auf<select id="rechner"><option value="GPU">Grafikchip (schneller)</option><option value="CPU">Prozessor (falls das Skelett fehlt oder springt)</option></select></label>
+  <label>Ansagen<select id="ton"><option value="1">an</option><option value="0">aus</option></select></label>
+  <h2>Verlauf sichern</h2>
+  <p class="leise">Der Verlauf liegt nur in diesem Browser. Sichere ihn ab und zu als Datei. Auch die verlauf.json der PC-Version lässt sich laden.</p>
+  <button id="sichern">Als Datei sichern</button>
+  <button id="holen">Aus Datei laden</button>
+  <input type="file" id="sicherung" accept=".json,application/json" hidden>
+  <p id="meldung" role="status"></p>
+  <h2>App-Symbol</h2>
+  <p class="leise">iPhone: in Safari auf „Teilen“ und dann „Zum Home-Bildschirm“. Android: im Chrome-Menü „Zum Startbildschirm hinzufügen“.</p>
+  <p class="leise" id="offline"></p>
+</section>
+</main>
+<nav aria-label="Bereiche"><button data-s="training">Training</button><button data-s="verlauf">Verlauf</button><button data-s="mehr">Einstellungen</button></nav>
+<div id="kamera" hidden>
+  <div id="bild"><video id="video" playsinline muted></video><canvas id="skelett"></canvas>
+    <div id="weg" hidden><i></i></div><div id="hinweis" role="status" hidden></div><div id="countdown" hidden></div></div>
+  <div id="pult">
+    <div id="werte" hidden><div><b id="anzahl">0</b><small id="einheit"></small></div><div><b id="note">–</b><small>von 100</small></div><div id="tipp" aria-live="polite"></div></div>
+    <progress id="vfort" max="1" aria-label="Videoauswertung" hidden></progress>
+    <button class="haupt" id="satz">Satz starten</button>
+    <div class="zwei" id="neben"><button id="zurueck">Schließen</button><button id="wechseln">Kamera wechseln</button></div>
+    <p class="leise" id="fps"></p>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
